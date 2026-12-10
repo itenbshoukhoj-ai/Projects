@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حقيبة الإبداع الرقمية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#23214d;--p:#6247f5;--y:#ffc93c;--g:#1fb58f;--c:#ff6b57;--bg:#f6f4ff;--w:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:18px;padding-bottom:64px}
+header{background:var(--ink);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:28px;font-weight:800}
+header h1 span{color:var(--y)}
+main{max-width:1050px;margin:0 auto;padding:20px}
+h2{font-size:26px;margin:8px 0 16px}
+.btn{font:inherit;font-weight:600;font-size:18px;border:0;border-radius:14px;padding:12px 22px;background:var(--p);color:#fff;cursor:pointer;min-height:48px;transition:transform .12s}
+.btn:hover{transform:translateY(-2px)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tile:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.btn.ghost{background:#e6e1ff;color:var(--ink)}
+.btn.y{background:var(--y);color:var(--ink)}
+.btn.g{background:var(--g)}
+.btn.r{background:var(--c)}
+.btn.s{font-size:15px;padding:8px 14px;min-height:38px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.tile{background:var(--w);border:3px solid var(--ink);border-radius:20px;padding:22px 14px;text-align:center;cursor:pointer;box-shadow:5px 5px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.tile:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.tile .e{font-size:44px}
+.tile b{display:block;font-size:22px;margin-top:6px}
+.tile small{color:#6b6896}
+.card{background:var(--w);border-radius:20px;padding:18px;border:2px solid #ddd6ff}
+.fcard{display:flex;flex-direction:column;gap:6px}
+.fcard .e{font-size:38px}
+.fcard .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.meta{font-size:14px;color:#6b6896}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.note{background:#fff7d6;border:2px dashed var(--y);border-radius:20px;padding:16px;margin:16px 0}
+.badge{display:inline-block;background:var(--y);border-radius:30px;padding:6px 16px;font-weight:800}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:2px solid #c9c0ff;border-radius:12px;background:#fff;color:var(--ink)}
+label{display:block;margin:10px 0 4px;font-weight:600}
+.ov{position:fixed;inset:0;background:rgba(35,33,77,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.md{background:#fff;border-radius:22px;padding:22px;max-width:760px;width:100%;max-height:92vh;overflow:auto}
+.md h2{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:8px;border-bottom:1px solid #e6e1ff;text-align:right}
+th{background:#ece8ff}
+.tw{overflow-x:auto}
+.err{color:var(--c);font-weight:600}
+.crumb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+pre{white-space:pre-wrap;direction:ltr;text-align:left;background:#f3f1ff;padding:12px;border-radius:12px}
+#st{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:3px solid var(--y);padding:8px 14px;font-size:14px;z-index:10}
+.log{font-size:14px;color:#6b6896;padding-inline-start:20px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎒 حقيبة <span>الإبداع</span> الرقمية</h1>
+  <div class="row" style="margin:0">
+    <button class="btn y" onclick="goHome()">🏠 الرئيسية</button>
+    <button class="btn ghost" onclick="goT()">👩‍🏫 لوحة المعلمة</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="st"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const PW=()=>String(LS.get('pw','1234'));
+const fd=d=>new Date(d).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'});
+const ar=s=>String(s).replace(/[أإآ]/g,'ا');
+const ORD=['الاول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+const gk=g=>{let i=ORD.findIndex(o=>ar(g).includes(o));if(i<0){const m=g.match(/\d+/);i=m?+m[0]-1:99}return i};
+const uniq=a=>[...new Set(a)];
+const BADGES=['','⭐ نجم المبدعين','🏆 بطل Scratch','🎨 فنان رقمي','🚀 مبرمج صغير','💡 فكرة لامعة','🤝 زميل متعاون'];
+
+let db=null,S=[],F=[],view='home',sel={g:null,s:null,id:null},unlocked=false,pend=null,cur=null;
+
+/* ===== التخزين: IndexedDB مع بديل localStorage ===== */
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('creativeBag',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('students',{keyPath:'id'});d.createObjectStore('files',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function persist(st,o,del){
+  try{
+    if(db){const s=db.transaction(st,'readwrite').objectStore(st);await req(del?s.delete(o.id):s.put(o))}
+    else if(st==='students')LS.set('students',S);
+    flash();
+  }catch(e){alert('تعذّر الحفظ: '+(e&&e.message||e)+'\nقد تكون مساحة التخزين ممتلئة.')}
+}
+async function saveS(o){const i=S.findIndex(x=>x.id==o.id);i<0?S.push(o):S[i]=o;await persist('students',o)}
+async function saveF(o){const i=F.findIndex(x=>x.id==o.id);i<0?F.push(o):F[i]=o;await persist('files',o)}
+async function removeS(id){S=S.filter(x=>x.id!=id);await persist('students',{id},true);for(const f of F.filter(x=>x.sid==id))await removeF(f.id)}
+async function removeF(id){F=F.filter(x=>x.id!=id);await persist('files',{id},true)}
+function flash(){const t=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  $('#st').innerHTML='💾 <b>الحفظ تلقائي على هذا الجهاز</b> (آخر حفظ: '+t+') — ⚠️ البيانات مرتبطة بهذا المتصفح وهذا الجهاز فقط؛ صدّروا نسخة احتياطية من لوحة المعلمة.'+(db?'':' <span class="err">(وضع بديل: الملفات لن تبقى بعد إغلاق الصفحة)</span>')}
+
+/* ===== أدوات عامة ===== */
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function M(h){X();const m=document.createElement('div');m.className='ov';m.id='ov';m.innerHTML='<div class="md">'+h+'</div>';m.onclick=e=>{if(e.target==m)X()};document.body.appendChild(m)}
+function X(){const m=$('#ov');if(m)m.remove();if(cur){URL.revokeObjectURL(cur);cur=null}}
+document.addEventListener('keydown',e=>{if(e.key=='Escape')X()});
+function needPw(cb){if(unlocked)return cb();pend=cb;M(`<h2>🔐 رمز مرور المعلمة</h2><input id="pw" type="password" placeholder="اكتبي الرمز" onkeydown="if(event.key=='Enter')chk()"><p id="pe" class="err"></p><div class="row"><button class="btn" onclick="chk()">دخول</button><button class="btn ghost" onclick="X()">إلغاء</button></div>`);setTimeout(()=>$('#pw')&&$('#pw').focus(),50)}
+function chk(){if($('#pw').value===PW()){unlocked=true;X();const c=pend;pend=null;c&&c()}else $('#pe').textContent='الرمز غير صحيح، حاولي مرة أخرى.'}
+const sortS=a=>a.sort((x,y)=>gk(x.g)-gk(y.g)||x.g.localeCompare(y.g,'ar')||x.s.localeCompare(y.s,'ar')||x.n.localeCompare(y.n,'ar'));
+const goHome=()=>{view='home';sel={g:null,s:null,id:null};R()};
+const goT=()=>needPw(()=>{view='teacher';R()});
+function R(){const a=$('#app');({home:H,bag:B,teacher:T})[view](a);window.scrollTo(0,0)}
+const tile=(e,t,sm,oc,dv)=>`<div class="tile" tabindex="0" role="button" ${dv!=null?`data-v="${esc(dv)}"`:''} onclick="${oc}" onkeydown="if(event.key=='Enter')this.click()"><div class="e">${e}</div><b>${esc(t)}</b><small>${esc(sm)}</small></div>`;
+
+/* ===== بوابة الطالب ===== */
+function H(a){
+  if(!S.length){a.innerHTML=`<div class="card"><h2>👋 أهلاً بكم!</h2><p>لا توجد أسماء طلاب بعد. على المعلمة فتح «لوحة المعلمة» واستيراد ملف Excel أو إضافة الطلاب يدوياً.</p><button class="btn" onclick="goT()">👩‍🏫 لوحة المعلمة</button></div>`;return}
+  let t,items,back='';
+  if(sel.g==null){t='١) اختاري صفّك';items=uniq(S.map(s=>s.g)).sort((x,y)=>gk(x)-gk(y)||x.localeCompare(y,'ar')).map(g=>tile('🏫',g,S.filter(s=>s.g==g).length+' طالب','pickG(this.dataset.v)',g))}
+  else if(sel.s==null){t='٢) اختاري شعبتك — '+sel.g;items=uniq(S.filter(s=>s.g==sel.g).map(s=>s.s)).sort((x,y)=>x.localeCompare(y,'ar')).map(s=>tile('🧩','شعبة '+s,S.filter(z=>z.g==sel.g&&z.s==s).length+' طالب','pickS(this.dataset.v)',s));back=`<button class="btn ghost" onclick="sel.g=null;R()">↩ رجوع</button>`}
+  else{t='٣) اختاري اسمك — '+sel.g+' / شعبة '+sel.s;items=sortS(S.filter(s=>s.g==sel.g&&s.s==sel.s)).map(s=>tile('🧒',s.n,F.filter(f=>f.sid==s.id).length+' عمل',`openBag('${s.id}')`));back=`<button class="btn ghost" onclick="sel.s=null;R()">↩ رجوع</button>`}
+  a.innerHTML=`<h2>${t}</h2>${back}<div class="grid" style="margin-top:14px">${items.join('')}</div>`;
+}
+const pickG=v=>{sel.g=v;R()};
+const pickS=v=>{sel.s=v;R()};
+function openBag(id){sel.id=id;view='bag';R()}
+
+/* ===== حقيبة الطالب ===== */
+function ico(f){if(f.type=='link')return'🔗';const n=f.name.toLowerCase(),m=f.mime||'';if(n.endsWith('.sb3')||n.endsWith('.sb2'))return'🐱';if(m.startsWith('image/'))return'🖼️';if(n.endsWith('.pdf'))return'📕';if(/\.docx?$/.test(n))return'📘';if(/\.pptx?$/.test(n))return'📙';return'📄'}
+function B(a){
+  const s=S.find(x=>x.id==sel.id);if(!s){view='home';return R()}
+  const fs=F.filter(f=>f.sid==s.id).sort((x,y)=>y.updated-x.updated);
+  a.innerHTML=`<div class="row" style="margin-top:0"><button class="btn ghost" onclick="view='home';sel.id=null;R()">↩ تغيير الطالب</button></div>
+  <h2>🎒 حقيبة ${esc(s.n)} <small class="meta">(${esc(s.g)} / شعبة ${esc(s.s)})</small></h2>
+  <div class="note"><b>💬 ملاحظات وتقييم المعلمة</b>
+    <div style="margin:8px 0">${s.badge?`<span class="badge">${esc(s.badge)}</span>`:''}</div>
+    <div>${s.note?esc(s.note).replace(/\n/g,'<br>'):'<span class="meta">لا توجد ملاحظة بعد. واصل الإبداع! 🌟</span>'}</div>
+    <button class="btn s ghost" style="margin-top:10px" onclick="editNote('${s.id}')">✏️ تعديل (للمعلمة)</button></div>
+  <div class="row"><button class="btn g" onclick="addF()">➕ إضافة عمل جديد</button></div>
+  <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${fs.map(f=>`
+   <div class="card fcard"><div class="e">${ico(f)}</div><b>${esc(f.title)}</b>
+   <div>${esc(f.desc)}</div>
+   <div class="meta">${f.type=='link'?esc(f.url):esc(f.name)+' — '+(f.size/1024).toFixed(1)+' KB'}<br>أُضيف: ${fd(f.added)}<br>آخر تعديل: ${fd(f.updated)} ${f.ver>1?'(نسخة '+f.ver+')':''}</div>
+   <div class="acts"><button class="btn s" onclick="prev('${f.id}')">${f.type=='link'?'🔗 فتح':'👁 معاينة'}</button>${f.type=='link'?'':`<button class="btn s y" onclick="down('${f.id}')">⬇ تنزيل</button>`}<button class="btn s ghost" onclick="editF('${f.id}')">✏️ تعديل / تحديث</button><button class="btn s r" onclick="delF('${f.id}')">🗑 حذف</button></div></div>`).join('')||'<div class="card">حقيبتك فارغة. اضغط «إضافة عمل جديد» وابدأ! 🚀</div>'}</div>`;
+}
+function addF(){M(`<h2>➕ عمل جديد</h2>
+<label>عنوان العمل</label><input id="ft" maxlength="80">
+<label>وصف قصير</label><textarea id="fdsc" rows="2" maxlength="300"></textarea>
+<label>📎 ملف (Scratch ‎.sb3 ، صورة، PDF، Word، عرض تقديمي…)</label><input id="ff" type="file">
+<label>🔗 أو رابط مشروع خارجي</label><input id="fu" type="text" dir="ltr" placeholder="https://scratch.mit.edu/...">
+<p id="pe" class="err"></p><div class="row"><button class="btn g" onclick="saveNew()">💾 حفظ</button><button class="btn ghost" onclick="X()">إلغاء</button></div>`)}
+async function saveNew(){
+  const file=$('#ff').files[0];let u=$('#fu').value.trim(),title=$('#ft').value.trim(),desc=$('#fdsc').value.trim();
+  if(!file&&!u){$('#pe').textContent='اختاري ملفاً أو اكتبي رابطاً.';return}
+  const now=Date.now(),o={id:uid(),sid:sel.id,title:title||(file?file.name:u),desc,added:now,updated:now,ver:1,log:[{d:now,t:'إضافة العمل'}]};
+  if(file){Object.assign(o,{type:'file',name:file.name,mime:file.type||'',size:file.size,blob:file})}
+  else{if(!/^https?:\/\//i.test(u))u='https://'+u;if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(u)){$('#pe').textContent='الرابط غير صحيح.';return}Object.assign(o,{type:'link',url:u,name:'رابط',size:0})}
+  await saveF(o);X();R();
+}
+function prev(id){
+  const f=F.find(x=>x.id==id);if(f.type=='link')return window.open(f.url,'_blank','noopener');
+  const n=f.name.toLowerCase(),m=f.mime||'';let b,u=null;
+  if(m.startsWith('image/')){u=URL.createObjectURL(f.blob);b=`<img src="${u}" alt="" style="max-width:100%">`}
+  else if(m=='application/pdf'||n.endsWith('.pdf')){u=URL.createObjectURL(f.blob.slice(0,f.blob.size,'application/pdf'));b=`<iframe src="${u}" style="width:100%;height:70vh;border:0"></iframe>`}
+  else if(m.startsWith('text/')||/\.(txt|md|csv|html?|js|py|json)$/.test(n)){b='<pre id="pv">...</pre>';f.blob.text().then(t=>{const e=$('#pv');if(e)e.textContent=t.slice(0,20000)})}
+  else b=`<p>لا تتوفر معاينة داخل المتصفح لهذا النوع من الملفات (مثل ملفات Scratch ‎.sb3 والعروض). نزّلي الملف وافتحيه ببرنامجه.</p>`;
+  M(`<h2>${esc(f.title)}</h2>${b}<div class="row"><button class="btn y" onclick="down('${f.id}')">⬇ تنزيل</button><button class="btn ghost" onclick="X()">إغلاق</button></div>`);cur=u;
+}
+function down(id){const f=F.find(x=>x.id==id);dl(f.blob,f.name)}
+function editF(id){
+  const f=F.find(x=>x.id==id);
+  M(`<h2>✏️ تعديل / تحديث العمل</h2>
+<label>العنوان</label><input id="ft" value="${esc(f.title)}">
+<label>الوصف / الملاحظات</label><textarea id="fdsc" rows="3">${esc(f.desc)}</textarea>
+${f.type=='link'?`<label>الرابط</label><input id="fu" dir="ltr" value="${esc(f.url)}">`:`<label>📎 رفع نسخة محدّثة تحل محل الملف الحالي (بعد التعديل عليه في البرنامج)</label><input id="ff" type="file"><p class="meta">الملف الحالي: ${esc(f.name)}</p>`}
+<p id="pe" class="err"></p>
+<b>🕘 سجل التحديث</b><ul class="log">${f.log.map(l=>`<li>${fd(l.d)} — ${esc(l.t)}</li>`).join('')}</ul>
+<div class="row"><button class="btn g" onclick="saveEdit('${f.id}')">💾 حفظ</button><button class="btn ghost" onclick="X()">إلغاء</button></div>`);
+}
+async function saveEdit(id){
+  const f=F.find(x=>x.id==id),now=Date.now(),t=$('#ft').value.trim();if(!t){$('#pe').textContent='العنوان مطلوب.';return}
+  const nf=$('#ff')&&$('#ff').files[0];
+  if(f.type=='link'){let u=$('#fu').value.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;if(u!=f.url){f.url=u;f.log.unshift({d:now,t:'تغيير الرابط'})}}
+  if(nf){Object.assign(f,{blob:nf,name:nf.name,mime:nf.type||'',size:nf.size});f.ver++;f.log.unshift({d:now,t:'رفع نسخة محدّثة: '+nf.name})}
+  if(t!=f.title||$('#fdsc').value.trim()!=f.desc)f.log.unshift({d:now,t:'تعديل بيانات العمل'});
+  f.title=t;f.desc=$('#fdsc').value.trim();f.updated=now;
+  await saveF(f);X();R();
+}
+async function delF(id){const f=F.find(x=>x.id==id);if(confirm('هل أنتِ متأكدة من حذف «'+f.title+'»؟ لا يمكن التراجع.')){await removeF(id);R()}}
+function editNote(id){needPw(()=>{const s=S.find(x=>x.id==id);M(`<h2>💬 ملاحظات وتقييم ${esc(s.n)}</h2>
+<label>وسام التشجيع</label><select id="nb">${BADGES.map(b=>`<option value="${esc(b)}" ${b==s.badge?'selected':''}>${b||'— بدون وسام —'}</option>`).join('')}</select>
+<label>ملاحظة المعلمة</label><textarea id="nn" rows="4">${esc(s.note||'')}</textarea>
+<div class="row"><button class="btn g" onclick="saveNote('${id}')">💾 حفظ</button><button class="btn ghost" onclick="X()">إلغاء</button></div>`)})}
+async function saveNote(id){const s=S.find(x=>x.id==id);s.badge=$('#nb').value;s.note=$('#nn').value.trim();await saveS(s);X();R()}
+
+/* ===== لوحة المعلمة ===== */
+function T(a){
+  a.innerHTML=`<h2>👩‍🏫 لوحة تحكم المعلمة</h2>
+<div class="card"><b>📥 استيراد الأسماء</b><div class="row">
+ <button class="btn y" onclick="tpl()">⬇ تحميل قالب Excel جاهز</button>
+ <label class="btn" style="margin:0">📂 رفع ملف Excel / CSV<input type="file" accept=".csv,.xlsx,.xls" hidden onchange="imp(this)"></label></div>
+ <p class="meta">الأعمدة: اسم الطالب، الصف، الشعبة. القالب بصيغة CSV يُفتح في Excel بالعربية بشكل سليم. ملفات ‎.xlsx تحتاج اتصالاً بالإنترنت لمرة القراءة؛ وإلا احفظيها CSV.</p></div>
+<div class="card" style="margin-top:14px"><b>➕ إضافة طالب يدوياً</b>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><input id="ns" placeholder="اسم الطالب"><input id="ng" placeholder="الصف (مثلاً: الصف الرابع)"><input id="nc" placeholder="الشعبة (أ)"></div>
+ <div class="row"><button class="btn g" onclick="addS()">إضافة</button></div></div>
+<div class="card" style="margin-top:14px"><b>🔑 رمز المرور</b><div class="row"><input id="npw" style="max-width:220px" placeholder="رمز جديد"><button class="btn" onclick="setPw()">تغيير الرمز</button><button class="btn ghost" onclick="alert('الرمز الحالي: '+PW())">👁 إظهار الرمز الحالي</button></div></div>
+<div class="card" style="margin-top:14px"><b>💾 نسخة احتياطية</b><div class="row"><button class="btn y" onclick="expB()">⬇ تصدير كل البيانات والملفات</button>
+ <label class="btn ghost" style="margin:0">⬆ استرجاع نسخة<input type="file" accept=".json" hidden onchange="impB(this)"></label></div></div>
+<div class="card" style="margin-top:14px"><b>👨‍🎓 الطلاب (${S.length})</b><input id="q" placeholder="🔍 بحث بالاسم أو الصف أو الشعبة" oninput="tbl()" style="margin:10px 0"><div class="tw" id="tbl"></div></div>`;
+  tbl();
+}
+function tbl(){
+  const q=($('#q')?$('#q').value:'').trim();
+  const l=sortS(S.filter(s=>(s.n+s.g+s.s).includes(q)));
+  $('#tbl').innerHTML=l.length?`<table><tr><th>الاسم</th><th>الصف</th><th>الشعبة</th><th>الأعمال</th><th></th></tr>${l.map(s=>`<tr><td>${esc(s.n)}</td><td>${esc(s.g)}</td><td>${esc(s.s)}</td><td>${F.filter(f=>f.sid==s.id).length}</td><td><button class="btn s" onclick="openBag('${s.id}')">فتح الحقيبة</button> <button class="btn s ghost" onclick="editS('${s.id}')">تعديل</button> <button class="btn s r" onclick="delS('${s.id}')">حذف</button></td></tr>`).join('')}</table>`:'<p class="meta">لا توجد نتائج.</p>';
+}
+function tpl(){dl(new Blob(['\ufeff'+'اسم الطالب,الصف,الشعبة\r\nأحمد محمد,الصف الرابع,أ\r\nسارة علي,الصف الخامس,ب\r\n'],{type:'text/csv;charset=utf-8'}),'قالب_الطلاب.csv')}
+function parseCSV(t){
+  t=t.replace(/^\ufeff/,'');const first=t.split('\n')[0],d=[',',';','\t'].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;
+    else if(c==d){r.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);rows.push(r);r=[];f=''}
+    else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}
+  return rows.filter(x=>x.some(y=>String(y).trim()));
+}
+const loadX=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const normG=g=>{g=String(g).trim();return g&&!g.startsWith('الصف')?'الصف '+g:g};
+async function imp(inp){
+  const f=inp.files[0];if(!f)return;let rows;
+  try{
+    if(/\.xlsx?$/i.test(f.name)){await loadX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+    else{const buf=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1256').decode(buf)}rows=parseCSV(t)}
+  }catch(e){alert('تعذّرت قراءة الملف. احفظيه بصيغة CSV (UTF-8) ثم ارفعيه.');inp.value='';return}
+  if(rows.length&&/اسم|name/i.test(String(rows[0][0])))rows.shift();
+  let add=0,skip=0;
+  for(const r of rows){const n=String(r[0]??'').trim(),g=normG(r[1]??''),s=String(r[2]??'').trim();
+    if(!n||!g||!s){skip++;continue}
+    if(S.some(x=>x.n==n&&x.g==g&&x.s==s)){skip++;continue}
+    await saveS({id:uid(),n,g,s,note:'',badge:''});add++}
+  inp.value='';alert(`تمت إضافة ${add} طالب. تم تجاهل ${skip} صف (مكرر أو ناقص).`);R();
+}
+async function addS(){const n=$('#ns').value.trim(),g=normG($('#ng').value),s=$('#nc').value.trim();if(!n||!g||!s)return alert('أكملي الاسم والصف والشعبة.');await saveS({id:uid(),n,g,s,note:'',badge:''});R()}
+function editS(id){const s=S.find(x=>x.id==id);M(`<h2>✏️ تعديل بيانات الطالب</h2><label>الاسم</label><input id="en" value="${esc(s.n)}"><label>الصف</label><input id="eg" value="${esc(s.g)}"><label>الشعبة</label><input id="ec" value="${esc(s.s)}"><div class="row"><button class="btn g" onclick="saveEditS('${id}')">💾 حفظ</button><button class="btn ghost" onclick="X()">إلغاء</button></div>`)}
+async function saveEditS(id){const s=S.find(x=>x.id==id),n=$('#en').value.trim(),g=normG($('#eg').value),c=$('#ec').value.trim();if(!n||!g||!c)return;Object.assign(s,{n,g,s:c});await saveS(s);X();R()}
+async function delS(id){const s=S.find(x=>x.id==id);if(confirm('حذف «'+s.n+'» مع كل ملفاته؟ لا يمكن التراجع.')){await removeS(id);R()}}
+function setPw(){const v=$('#npw').value.trim();if(v.length<3)return alert('الرمز قصير (3 خانات على الأقل).');LS.set('pw',v);$('#npw').value='';alert('تم تغيير الرمز.')}
+
+/* ===== النسخ الاحتياطي ===== */
+const toU=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(b)});
+const toB=u=>{const[h,b]=u.split(','),m=(h.match(/:(.*?);/)||[])[1]||'',a=atob(b),n=new Uint8Array(a.length);for(let i=0;i<a.length;i++)n[i]=a.charCodeAt(i);return new Blob([n],{type:m})};
+async function expB(){
+  const files=[];for(const f of F)files.push({...f,blob:f.blob?await toU(f.blob):null});
+  dl(new Blob([JSON.stringify({v:1,students:S,files,pw:PW()})],{type:'application/json'}),'نسخة_حقيبة_الإبداع_'+new Date().toISOString().slice(0,10)+'.json');
+}
+async function impB(inp){
+  const f=inp.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!confirm('سيتم دمج النسخة مع البيانات الحالية (نفس المعرّف يُستبدل). متابعة؟'))return;
+    for(const s of d.students||[])await saveS(s);
+    for(const x of d.files||[]){if(x.blob)x.blob=toB(x.blob);await saveF(x)}
+    alert('تم استرجاع النسخة الاحتياطية.');R();
+  }catch(e){alert('الملف غير صالح.')}
+  inp.value='';
+}
+
+/* ===== التشغيل ===== */
+(async()=>{
+  db=await openDB();
+  try{S=db?await req(db.transaction('students').objectStore('students').getAll()):LS.get('students',[]);
+      F=db?await req(db.transaction('files').objectStore('files').getAll()):[]}catch(e){S=LS.get('students',[]);F=[]}
+  flash();R();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+})();
+</script>
+</body>
+</html>
